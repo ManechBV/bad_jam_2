@@ -6,6 +6,7 @@
 
 typedef struct  s_player
 {
+    Texture2D       *texture;
     Rectangle       hitbox;
     float           vel_x;
     float           vel_y;
@@ -26,23 +27,24 @@ typedef struct  s_platform
     Color       col;
 }   t_platform;
 
-void    ft_init_player(t_player *player, double pos_x, double pos_y)
+void    ft_init_player(t_player *player, double pos_x, double pos_y, Texture2D *texture)
 {
     player->vel_x = 0.0f;
     player->vel_y = 0.0f;
-    player->hitbox.width = 30.0f;
-    player->hitbox.height = 40.0f;
+    player->hitbox.width = 50.0f;
+    player->hitbox.height = 60.0f;
     player->hitbox.x = pos_x;
     player->hitbox.y = pos_y;
     player->speed = 6.0f;
     player->max_speed = 60.0f;
     player->air_friction = 1.8f;
     player->gravity = 1.9f;
-    player->jump_force = 12.0f;
+    player->jump_force = 10.0f;
     player->is_on_floor = false;
-    player->max_jump_frames = 12;
+    player->max_jump_frames = 10;
     player->jump_frames = 0;
     player->is_jumping = false;
+    player->texture = texture;
 }
 
 t_platform  *ft_check_player_collide_platforms(t_player *player, t_platform *platforms, unsigned int nb_platforms)
@@ -61,7 +63,17 @@ t_platform  *ft_check_player_collide_platforms(t_player *player, t_platform *pla
 
 void    ft_draw_player(t_player *player)
 {
-    DrawRectangleRec(player->hitbox, BLUE);
+    //DrawRectangleRec(player->hitbox, BLUE);
+    if (player->vel_x > 0.0f)
+    {
+    DrawTexturePro(*player->texture, (Rectangle){0, 0, 100, 100},
+            player->hitbox, (Vector2){0}, 0.0f, WHITE);
+    }
+    else
+    {
+    DrawTexturePro(*player->texture, (Rectangle){100, 0, 100, 100},
+            player->hitbox, (Vector2){0}, 0.0f, WHITE);
+    }
 }
 
 void    ft_update_player(t_player *player, t_platform *platforms, unsigned int nb_platforms)
@@ -155,8 +167,10 @@ int main(void)
     InitWindow(1280, 720, "Bad Jam 2");
     SetTargetFPS(60);
 
+    Texture2D   Player_texture = LoadTexture("res/voleur.png");
+
     t_player    Player;
-    ft_init_player(&Player, 350.0f, 350.0f);
+    ft_init_player(&Player, 350.0f, 350.0f, &Player_texture);
 
     unsigned int    nb_platforms = 4;
     t_platform      platforms[nb_platforms];
@@ -166,14 +180,23 @@ int main(void)
     ft_init_platform(&platforms[2], 550.0f, 350.0f, 50.0f, 20.0f, GREEN);
     ft_init_platform(&platforms[3], 900.0f, 350.0f, 50.0f, 20.0f, GREEN);
 
+    Camera2D camera = { 0 };
+    camera.target = (Vector2){ Player.hitbox.x + (Player.hitbox.width / 2), Player.hitbox.y + (Player.hitbox.height / 2)};
+    camera.offset = (Vector2){1280 / 2, 720 / 2};
+    camera.rotation = 0.0f;
+    camera.zoom = 1.0f;
+
     while (!WindowShouldClose())
     {
         ft_update_player(&Player, platforms, nb_platforms);
+        camera.target = (Vector2){ Player.hitbox.x - Player.hitbox.width / 2, Player.hitbox.y - Player.hitbox.height / 2};
 
         BeginDrawing();
+        BeginMode2D(camera);
             ClearBackground(DARKGRAY);
             ft_draw_all_platforms(platforms, nb_platforms);
             ft_draw_player(&Player);
+        EndMode2D();
         EndDrawing();
     }
 
