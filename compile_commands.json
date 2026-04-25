@@ -1,0 +1,20 @@
+[
+ {
+  "directory": "/home/mabenois/Documents/C/RAYLIB/bad_jam_2",
+  "arguments": [
+   "gcc",
+   "src/main.c",
+   "-Iinclude",
+   "lib/libraylib.a",
+   "-lGL",
+   "-lm",
+   "-lpthread",
+   "-ldl",
+   "-lrt",
+   "-lX11",
+   "-o",
+   "raycaster_by_namek"
+  ],
+  "file": "src/main.c"
+ }
+]
