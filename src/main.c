@@ -19,12 +19,15 @@ typedef struct  s_player
     unsigned int    jump_frames;
     bool            is_jumping;
     bool            is_on_floor;
+    bool            is_sprite_flipped;
 }   t_player;
 
 typedef struct  s_platform
 {
     Rectangle   rec;
     Color       col;
+    Texture2D   *texture;
+    bool        is_bg;
 }   t_platform;
 
 void    ft_init_player(t_player *player, double pos_x, double pos_y, Texture2D *texture)
@@ -45,6 +48,7 @@ void    ft_init_player(t_player *player, double pos_x, double pos_y, Texture2D *
     player->jump_frames = 0;
     player->is_jumping = false;
     player->texture = texture;
+    player->is_sprite_flipped = false;
 }
 
 t_platform  *ft_check_player_collide_platforms(t_player *player, t_platform *platforms, unsigned int nb_platforms)
@@ -54,6 +58,11 @@ t_platform  *ft_check_player_collide_platforms(t_player *player, t_platform *pla
     i = 0;
     while (i < nb_platforms)
     {
+        if (platforms[i].is_bg)
+        {
+            i++;
+            continue;
+        }
         if (CheckCollisionRecs(player->hitbox, platforms[i].rec) == true)
             return (&platforms[i]);
         i++;
@@ -64,7 +73,7 @@ t_platform  *ft_check_player_collide_platforms(t_player *player, t_platform *pla
 void    ft_draw_player(t_player *player)
 {
     //DrawRectangleRec(player->hitbox, BLUE);
-    if (player->vel_x > 0.0f)
+    if (player->is_sprite_flipped == false)
     {
     DrawTexturePro(*player->texture, (Rectangle){0, 0, 100, 100},
             player->hitbox, (Vector2){0}, 0.0f, WHITE);
@@ -79,9 +88,20 @@ void    ft_draw_player(t_player *player)
 void    ft_update_player(t_player *player, t_platform *platforms, unsigned int nb_platforms)
 {
     if (IsKeyDown(KEY_D))
+    {
         player->vel_x += player->speed;
+        player->is_sprite_flipped = false;
+    }
     if (IsKeyDown(KEY_A))
+    {
         player->vel_x -= player->speed;
+        player->is_sprite_flipped = true;
+    }
+
+    if (player->vel_x > 0.1)
+        platforms[0].rec.x -= 0.6;
+    if (player->vel_x < -0.1)
+        platforms[0].rec.x += 0.6;
 
     player->vel_x /= player->air_friction;
 
@@ -141,13 +161,15 @@ void    ft_update_player(t_player *player, t_platform *platforms, unsigned int n
     }
 }
 
-void    ft_init_platform(t_platform *plat, float x, float y, float width, float height, Color col)
+void    ft_init_platform(t_platform *plat, float x, float y, float width, float height, Color col, Texture2D *texture, bool is_bg)
 {
     plat->rec.x = x;
     plat->rec.y = y;
     plat->rec.width = width;
     plat->rec.height = height;
     plat->col = col;
+    plat->texture = texture;
+    plat->is_bg = is_bg;
 }
 
 void    ft_draw_all_platforms(t_platform *platforms, unsigned int nb_platforms)
@@ -157,7 +179,14 @@ void    ft_draw_all_platforms(t_platform *platforms, unsigned int nb_platforms)
     i = 0;
     while (i < nb_platforms)
     {
-        DrawRectangleRec(platforms[i].rec, platforms[i].col);
+        if (platforms[i].texture == NULL)
+            DrawRectangleRec(platforms[i].rec, platforms[i].col);
+        else
+        {
+            DrawTexturePro(*platforms[i].texture,
+                    (Rectangle){0, 0, platforms[i].texture->width, platforms[i].texture->height},
+                    platforms[i].rec, (Vector2){0}, 0.0f, WHITE);
+        }
         i++;
     }
 }
@@ -168,35 +197,47 @@ int main(void)
     SetTargetFPS(60);
 
     Texture2D   Player_texture = LoadTexture("res/voleur.png");
+    Texture2D   Grass_texture = LoadTexture("res/herbe.png");
+    Texture2D   MUR_texture = LoadTexture("res/MUR.png");
+    Texture2D   toit_texture = LoadTexture("res/tOITURE.png");
+    Texture2D   light_texture = LoadTexture("res/shadow.png");
+    Texture2D   montagn_texture = LoadTexture("res/montagn.png");
+    Texture2D   forai_texture = LoadTexture("res/faurai.png");
 
     t_player    Player;
     ft_init_player(&Player, 350.0f, 350.0f, &Player_texture);
 
-    unsigned int    nb_platforms = 4;
+    unsigned int    nb_platforms = 6;
     t_platform      platforms[nb_platforms];
 
-    ft_init_platform(&platforms[0], 100.0f, 450.0f, 950.0f, 200.0f, GREEN);
-    ft_init_platform(&platforms[1], 600.0f, 300.0f, 300.0f, 150.0f, YELLOW);
-    ft_init_platform(&platforms[2], 550.0f, 350.0f, 50.0f, 20.0f, GREEN);
-    ft_init_platform(&platforms[3], 900.0f, 350.0f, 50.0f, 20.0f, GREEN);
+    ft_init_platform(&platforms[0], -800.0f, 100.0f, 3000.0f, 700.0f, YELLOW, &montagn_texture, true);
+    ft_init_platform(&platforms[1], -400.0f, 450.0f, 2000.0f, 200.0f, GREEN, &Grass_texture, false);
+    ft_init_platform(&platforms[2], 600.0f, 300.0f, 300.0f, 150.0f, YELLOW, &MUR_texture, true);
+    ft_init_platform(&platforms[3], 545.0f, 180.0f, 400.0f, 150.0f, YELLOW, &toit_texture, false);
+    ft_init_platform(&platforms[4], -800.0f, 0.0f, 400.0f, 645.0f, YELLOW, &forai_texture, false);
+    ft_init_platform(&platforms[5], 1600.0f, 0.0f, 400.0f, 645.0f, YELLOW, &forai_texture, false);
+
 
     Camera2D camera = { 0 };
     camera.target = (Vector2){ Player.hitbox.x + (Player.hitbox.width / 2), Player.hitbox.y + (Player.hitbox.height / 2)};
     camera.offset = (Vector2){1280 / 2, 720 / 2};
     camera.rotation = 0.0f;
-    camera.zoom = 1.0f;
+    camera.zoom = 1.6f;
 
     while (!WindowShouldClose())
     {
         ft_update_player(&Player, platforms, nb_platforms);
-        camera.target = (Vector2){ Player.hitbox.x - Player.hitbox.width / 2, Player.hitbox.y - Player.hitbox.height / 2};
+        camera.target = (Vector2){ Player.hitbox.x + (Player.hitbox.width / 2), Player.hitbox.y + (Player.hitbox.height / 2)};
 
         BeginDrawing();
         BeginMode2D(camera);
-            ClearBackground(DARKGRAY);
+            ClearBackground(BLACK);
             ft_draw_all_platforms(platforms, nb_platforms);
             ft_draw_player(&Player);
         EndMode2D();
+        Color light_col = WHITE;
+        light_col.a = 240;
+        DrawTexture(light_texture, 0, 0, light_col);
         EndDrawing();
     }
 
