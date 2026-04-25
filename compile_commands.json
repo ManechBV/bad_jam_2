@@ -13,7 +13,7 @@
    "-lrt",
    "-lX11",
    "-o",
-   "raycaster_by_namek"
+   "steal_da_horse"
   ],
   "file": "src/main.c"
  }

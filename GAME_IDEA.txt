@@ -1,0 +1,12 @@
+JAM THEME: Uninvited
+
+un jeu le plus bizarre possible ou le but est de voler un objet dans une maison
+
+Platformer
+
+2d avec graphisme realiste en mode gimp detoure 
+
+TODO: faire un moteur de platformer tres basique 
+- le player est un rectangle
+- les platformes sont des rectangles sur lequels ont pourra mettre des texture si ya ltemps
+- le player peut se deplacer de gauche a droite, sauter et tomber
